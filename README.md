@@ -84,10 +84,9 @@ A synthetic sample file is available in `sample_data/sample_students.csv`.
 
 ## Screenshots
 
-Add screenshots of the dashboard, validation results, seat capacity warnings, and compliance report in the `screenshots/` folder.
+The following screenshots demonstrate the SeatGuard AI dashboard, validation results, seat capacity warnings, ML anomaly detection, and compliance report.
 
-Use synthetic demo data only.
-
+All screenshots use synthetic demo data.
 ## Limitations
 
 - This is a prototype and is not an official AICTE application.
