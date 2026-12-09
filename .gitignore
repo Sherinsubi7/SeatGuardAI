@@ -1,0 +1,22 @@
+venv/
+.venv/
+backend/venv/
+
+__pycache__/
+*.py[cod]
+
+*.db
+*.sqlite
+*.sqlite3
+
+.env
+.env.*
+
+.vscode/
+.DS_Store
+Thumbs.db
+
+*.log
+*.tmp
+# Local backup files
+*backup*

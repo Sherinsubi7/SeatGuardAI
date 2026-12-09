@@ -1,0 +1,5 @@
+student_name,apaar_id,institution_id,program,approved_intake,permitted_supernumerary
+Student One,123456789012,COLLEGE001,CSE,3,1
+Student Two,234567890123,COLLEGE001,CSE,3,1
+Student Three,123456789012,COLLEGE002,IT,2,0
+Student Four,345678901234,COLLEGE002,IT,2,0

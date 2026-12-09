@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeatGuard AI Dashboard</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#f4f7fb;color:#1f2937;padding:25px}
+.container{max-width:1400px;margin:auto}
+header{margin-bottom:25px}
+header h1{color:#173b70;margin-bottom:8px}
+header p,.note,.filter-count{color:#64748b}
+
+.upload-section,.table-section,.download-section{
+background:white;padding:22px;border-radius:12px;margin-bottom:25px;
+box-shadow:0 3px 12px rgba(0,0,0,.05)
+}
+
+.upload-section h2,.table-section h2,.download-section h2{
+margin-bottom:18px;color:#173b70;font-size:20px
+}
+
+input[type=file]{margin-right:12px;margin-bottom:12px}
+button{
+background:#2563eb;color:white;border:0;padding:11px 18px;
+border-radius:7px;cursor:pointer;font-weight:bold;margin:4px
+}
+button:hover{background:#1d4ed8}
+button:disabled{background:#94a3b8;cursor:not-allowed}
+.download-button{background:#15803d}
+.download-button:hover{background:#166534}
+#message{margin-top:14px;font-weight:bold}
+
+.summary-grid{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:18px;margin-bottom:25px
+}
+.summary-card{
+background:white;padding:20px;border-radius:12px;
+box-shadow:0 3px 12px rgba(0,0,0,.05)
+}
+.summary-card h3{font-size:14px;color:#64748b;margin-bottom:12px}
+.summary-card p{font-size:30px;font-weight:bold;color:#173b70}
+.high-card p{color:#dc2626}
+.medium-card p{color:#d97706}
+.low-card p{color:#15803d}
+.capacity-card p{color:#2563eb}
+
+.table-wrapper{overflow-x:auto}
+.filter-controls{
+display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px;align-items:center
+}
+.filter-controls input,.filter-controls select{
+padding:10px 12px;border:1px solid #cbd5e1;border-radius:7px;
+font-size:14px;background:white
+}
+.filter-controls input{flex:1;min-width:220px}
+.filter-controls select{min-width:190px}
+.filter-count{font-size:13px;margin-bottom:12px}
+
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{
+padding:13px 12px;text-align:left;border-bottom:1px solid #e5e7eb;
+font-size:14px;vertical-align:top
+}
+th{background:#eff6ff;color:#1e40af;white-space:nowrap}
+tr:hover{background:#f8fafc}
+
+.status{
+display:inline-block;padding:6px 10px;border-radius:20px;
+font-size:12px;font-weight:bold;white-space:nowrap
+}
+.status-valid,.risk-low,.compliant,.capacity-available{
+background:#dcfce7;color:#166534
+}
+.status-flagged,.risk-medium,.review,.capacity-near{
+background:#fef3c7;color:#92400e
+}
+.risk-high,.anomaly,.capacity-over{
+background:#fee2e2;color:#991b1b
+}
+.capacity-full{background:#e2e8f0;color:#334155}
+.status-neutral{background:#e2e8f0;color:#475569}
+.risk-score{font-weight:bold}
+.empty-row{text-align:center;color:#64748b;padding:25px}
+.note{font-size:13px;margin-top:12px;line-height:1.5}
+.download-section{display:none}
+
+.ml-message{font-size:14px;line-height:1.6;color:#475569;margin-bottom:16px}
+.ml-status{
+display:inline-block;padding:7px 12px;border-radius:20px;
+font-weight:bold;font-size:13px;margin-bottom:12px
+}
+.ml-completed{background:#dcfce7;color:#166534}
+.ml-insufficient{background:#fef3c7;color:#92400e}
+.ml-error{background:#fee2e2;color:#991b1b}
+.ml-score{font-weight:bold}
+
+.capacity-warning-text{
+min-width:220px;max-width:320px;white-space:normal;line-height:1.5
+}
+
+.explanation-cell{
+min-width:280px;max-width:420px;white-space:normal;line-height:1.5
+}
+.explanation-item{
+border-left:3px solid #93c5fd;padding:8px 10px;margin-bottom:8px;
+background:#f8fafc;border-radius:4px
+}
+.explanation-item:last-child{margin-bottom:0}
+.explanation-alert{font-weight:bold;color:#1e40af;margin-bottom:5px}
+.explanation-label{font-weight:bold;color:#475569}
+.explanation-text{color:#475569;margin-bottom:5px}
+.explanation-empty{color:#64748b}
+
+.recheck-result{margin-top:18px;display:none}
+.recheck-counts{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:12px;margin:15px 0
+}
+.recheck-count{
+background:#f8fafc;padding:15px;border-radius:8px;border:1px solid #e2e8f0
+}
+.recheck-count h3{font-size:13px;color:#64748b;margin-bottom:8px}
+.recheck-count p{font-size:24px;font-weight:bold;color:#173b70}
+.recheck-status{font-weight:bold;margin-top:12px}
+.recheck-table{margin-top:15px}
+.recheck-table table{min-width:700px}
+.recheck-resolved{color:#15803d;font-weight:bold}
+.recheck-remaining{color:#dc2626;font-weight:bold}
+.recheck-new{color:#d97706;font-weight:bold}
+
+@media(max-width:600px){
+body{padding:12px}
+.upload-section,.table-section,.download-section{padding:15px}
+}
+
+.ai-explain-button{background:#6d28d9;padding:8px 12px;font-size:13px;white-space:nowrap}
+.ai-explain-button:hover{background:#5b21b6}
+.ai-explanation-panel{display:none;background:#fff;border:1px solid #c4b5fd;border-radius:12px;padding:22px;margin-bottom:25px;box-shadow:0 3px 12px rgba(0,0,0,.05)}
+.ai-explanation-panel h2{color:#5b21b6;margin-bottom:12px;font-size:20px}
+.ai-explanation-panel p{line-height:1.6;color:#475569;margin:8px 0}
+.ai-explanation-panel ul{margin:8px 0 8px 22px;line-height:1.7;color:#475569}
+.ai-explanation-title{font-weight:bold;color:#1f2937;margin-top:14px}
+.ai-explanation-notice{background:#f5f3ff;border-left:4px solid #8b5cf6;padding:12px;border-radius:5px;margin-top:14px;color:#4c1d95;line-height:1.5}
+.ai-explanation-error{color:#b91c1c!important}
+
+.audit-history-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:15px}
+.audit-history-table table{min-width:700px}
+.audit-record-key{font-family:monospace;font-size:12px;overflow-wrap:anywhere}
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.chart-card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.chart-card h3 {
+    margin-bottom: 18px;
+}
+
+.chart-row {
+    margin-bottom: 16px;
+}
+
+.chart-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+.chart-track {
+    height: 18px;
+    background: #e5e7eb;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.chart-bar {
+    height: 100%;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+.valid-bar {
+    background: #22c55e;
+}
+
+.flagged-bar {
+    background: #f97316;
+}
+
+.high-bar {
+    background: #ef4444;
+}
+
+.medium-bar {
+    background: #f59e0b;
+}
+
+.low-bar {
+    background: #22c55e;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+<h1>SeatGuard AI</h1>
+<p>Student Admission Compliance and Risk Analysis Dashboard</p>
+</header>
+
+<section class="upload-section">
+<h2>Upload Student Data</h2>
+<input type="file" id="csvFile" accept=".csv">
+<button id="uploadButton" onclick="uploadCSV()">Validate Student Data</button>
+<p id="message"></p>
+<p class="note">
+Use synthetic or authorized student data for testing.
+This prototype checks APAAR format and uploaded records;
+it does not verify APAAR IDs through an official database.
+</p>
+</section>
+
+<section class="ai-explanation-panel" id="aiExplanationPanel" aria-live="polite">
+    <h2 id="aiExplanationHeading">AI Explanation Assistant</h2>
+    <div id="aiExplanationContent"><p>Choose Explain with AI on a student or program row to view an explanation.</p></div>
+    <p class="note">This prototype assistant provides rule-based explanations from the uploaded validation results. It does not verify records against official databases.</p>
+    <button type="button" onclick="closeAIExplanation()">Close Explanation</button>
+</section>
+
+<section class="download-section" id="downloadSection">
+<h2>Download Compliance Reports</h2>
+<p>Your validation is complete. Download the student report, program seat compliance report, or correction report.</p>
+<button class="download-button" onclick="downloadStudentReport()">Download Student Report</button>
+<button class="download-button" onclick="downloadProgramReport()">Download Program Report</button>
+<button class="download-button" onclick="downloadCorrectionReport()">Download Correction Report (Flagged Only)</button>
+<button class="download-button" onclick="generateProfessionalReport()">
+    Generate Professional Compliance Report
+</button>
+<p class="note">
+The correction report contains only flagged records or records with validation alerts.
+APAAR IDs are masked in downloaded reports.
+</p>
+</section>
+
+<!-- FIX AND RECHECK -->
+<section class="table-section">
+<h2>Fix and Recheck</h2>
+<p class="ml-message">
+Upload the original CSV and the corrected CSV to compare validation issues.
+Keep the same number of rows and the same row order in both files.
+</p>
+
+<div class="filter-controls">
+<div>
+<label for="originalRecheckFile"><strong>Original CSV</strong></label><br>
+<input type="file" id="originalRecheckFile" accept=".csv">
+</div>
+<div>
+<label for="correctedRecheckFile"><strong>Corrected CSV</strong></label><br>
+<input type="file" id="correctedRecheckFile" accept=".csv">
+</div>
+</div>
+
+<button id="recheckButton" onclick="runFixAndRecheck()">Run Fix and Recheck</button>
+<p id="recheckMessage" class="note"></p>
+
+<div id="recheckResult" class="recheck-result">
+<div class="recheck-counts">
+<div class="recheck-count">
+<h3>Resolved Issues</h3>
+<p id="resolvedCount">0</p>
+</div>
+<div class="recheck-count">
+<h3>Remaining Issues</h3>
+<p id="remainingCount">0</p>
+</div>
+<div class="recheck-count">
+<h3>New Issues</h3>
+<p id="newIssueCount">0</p>
+</div>
+</div>
+
+<p id="recheckStatus" class="recheck-status"></p>
+
+<div class="table-wrapper recheck-table">
+<table>
+<thead>
+<tr>
+<th>Student / Row</th>
+<th>Issue</th>
+<th>Original Status</th>
+<th>Recheck Status</th>
+</tr>
+</thead>
+<tbody id="recheckTable">
+<tr>
+<td colspan="4" class="empty-row">Run Fix and Recheck to view comparison results.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="summary-grid">
+<div class="summary-card"><h3>Total Students</h3><p id="totalStudents">0</p></div>
+<div class="summary-card"><h3>Valid Students</h3><p id="validStudents">0</p></div>
+<div class="summary-card"><h3>Flagged Students</h3><p id="flaggedStudents">0</p></div>
+<div class="summary-card"><h3>Programs Requiring Review</h3><p id="programsReview">0</p></div>
+<div class="summary-card high-card"><h3>High Risk</h3><p id="highRisk">0</p></div>
+<div class="summary-card medium-card"><h3>Medium Risk</h3><p id="mediumRisk">0</p></div>
+<div class="summary-card low-card"><h3>Low Risk</h3><p id="lowRisk">0</p></div>
+</section>
+
+<section class="table-section">
+    <h2>Dashboard Charts</h2>
+
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>Student Validation</h3>
+            <div id="validationChart"></div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Risk Analysis</h3>
+            <div id="riskChart"></div>
+        </div>
+    </div>
+</section>
+
+<section class="table-section">
+<h2>Seat Capacity Warning</h2>
+<p class="ml-message">
+Monitor permitted seats, remaining seats, and capacity utilization
+for each institution and program.
+</p>
+<div class="summary-grid">
+<div class="summary-card capacity-card"><h3>Programs Near Capacity</h3><p id="nearCapacityPrograms">0</p></div>
+<div class="summary-card medium-card"><h3>Programs At Capacity</h3><p id="atCapacityPrograms">0</p></div>
+<div class="summary-card high-card"><h3>Programs Over Capacity</h3><p id="overCapacityPrograms">0</p></div>
+</div>
+<p class="note">
+Near Capacity uses an 80% threshold in this prototype.
+Capacity warnings are based on uploaded records and supplied seat values,
+not official AICTE verification.
+</p>
+</section>
+
+<section class="table-section">
+<h2>ML Anomaly Detection</h2>
+<div id="mlStatus" class="ml-status status-neutral">Waiting for validation</div>
+<p id="mlMessage" class="ml-message">
+Upload a CSV file to run the Isolation Forest anomaly detection model.
+</p>
+<div class="summary-grid">
+<div class="summary-card"><h3>Programs Analyzed</h3><p id="mlProgramsAnalyzed">0</p></div>
+<div class="summary-card high-card"><h3>Anomalous Programs</h3><p id="mlAnomalousPrograms">0</p></div>
+<div class="summary-card medium-card"><h3>Students in Anomalous Programs</h3><p id="mlAnomalousStudents">0</p></div>
+</div>
+<p class="note">
+Isolation Forest identifies unusual patterns in the uploaded data.
+An anomaly is only a review suggestion, not proof of fraud.
+The model requires at least 5 program groups in this prototype.
+</p>
+</section>
+
+<section class="table-section">
+<h2>Review Summary</h2>
+<div class="summary-grid">
+<div class="summary-card low-card"><h3>Verified</h3><p id="verifiedReviews">0</p></div>
+<div class="summary-card medium-card"><h3>Pending Review</h3><p id="pendingReviews">0</p></div>
+<div class="summary-card high-card"><h3>Needs Correction</h3><p id="correctionReviews">0</p></div>
+</div>
+</section>
+
+
+<section class="table-section" id="auditHistorySection">
+    <h2>Audit History</h2>
+    <p class="ml-message">Review-status changes saved in the database, with previous and new status and timestamp.</p>
+    <div class="audit-history-controls">
+        <label for="auditHistoryLimit"><strong>Records to show:</strong></label>
+        <select id="auditHistoryLimit" aria-label="Audit history record limit">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="250">250</option>
+            <option value="500">500</option>
+        </select>
+        <button type="button" onclick="loadAuditHistory()">Refresh Audit History</button>
+    </div>
+    <p id="auditHistoryMessage" class="note">Audit history will appear after loading.</p>
+    <div class="table-wrapper audit-history-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Record Key (Masked)</th>
+                    <th>Previous Status</th>
+                    <th>New Status</th>
+                    <th>Changed At</th>
+                </tr>
+            </thead>
+            <tbody id="auditHistoryTable">
+                <tr><td colspan="4" class="empty-row">Click Refresh Audit History to load saved changes.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="note">Audit history is recorded when a review status changes. Record keys are masked in this dashboard.</p>
+</section>
+
+<section class="table-section">
+<h2>Student Records and Risk Analysis</h2>
+<div class="filter-controls">
+<input type="search" id="studentSearch"
+placeholder="Search by student, institution, or program..."
+aria-label="Search student records">
+<select id="reviewStatusFilter" aria-label="Filter by review status">
+<option value="All">All Review Statuses</option>
+<option value="Pending Review">Pending Review</option>
+<option value="Verified">Verified</option>
+<option value="Needs Correction">Needs Correction</option>
+</select>
+</div>
+<p class="filter-count" id="studentFilterCount">Showing 0 of 0 student records</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Student Name</th><th>Institution</th><th>Program</th><th>APAAR ID</th>
+<th>Status</th><th>Risk Score</th><th>Risk Level</th><th>Alerts</th>
+<th>Why Flagged / Suggested Check</th><th>ML Anomaly</th><th>ML Score</th><th>Review Status</th><th>AI Explanation</th>
+</tr>
+</thead>
+<tbody id="studentTable">
+<tr><td colspan="13" class="empty-row">Upload a CSV file to view student records.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="table-section">
+<h2>Program Seat Compliance and Capacity</h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>Institution</th><th>Program</th><th>Approved Intake</th><th>Extra Seats</th>
+<th>Total Permitted</th><th>Enrolment</th><th>Excess</th><th>Compliance Status</th>
+<th>Remaining Seats</th><th>Utilization</th><th>Capacity Status</th>
+<th>Capacity Warning</th><th>Alerts</th><th>Alert Explanation / Suggested Check</th>
+<th>ML Anomaly</th><th>ML Score</th><th>ML Explanation</th><th>AI Explanation</th>
+</tr>
+</thead>
+<tbody id="programTable">
+<tr><td colspan="18" class="empty-row">Program compliance data will appear here.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+</div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000/validate-students";
+let latestReport = null;
+
+function setMessage(message, color) {
+    const element = document.getElementById("message");
+    element.textContent = message;
+    element.style.color = color;
+}
+
+function addCell(row, value) {
+    const cell = document.createElement("td");
+    cell.textContent = value ?? "";
+    row.appendChild(cell);
+    return cell;
+}
+
+function addStatusCell(row, text, className) {
+    const cell = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "status " + className;
+    badge.textContent = text ?? "Unknown";
+    cell.appendChild(badge);
+    row.appendChild(cell);
+}
+
+function addAnomalyCell(row, isAnomaly) {
+    if (isAnomaly) addStatusCell(row, "Anomaly", "anomaly");
+    else addStatusCell(row, "Normal", "status-neutral");
+}
+
+function maskApaarId(apaarId) {
+    if (!apaarId) return "";
+    const value = String(apaarId);
+    return value.length <= 4 ? "****" : "********" + value.slice(-4);
+}
+
+function getRiskClass(level) {
+    if (level === "High") return "risk-high";
+    if (level === "Medium") return "risk-medium";
+    return "risk-low";
+}
+
+function getStudentStatusClass(status) {
+    return status === "Valid" ? "status-valid" : "status-flagged";
+}
+
+function getCapacityClass(status) {
+    if (status === "Available") return "capacity-available";
+    if (status === "Near Capacity") return "capacity-near";
+    if (status === "At Capacity") return "capacity-full";
+    if (status === "Over Capacity") return "capacity-over";
+    return "status-neutral";
+}
+function getExplanationText(explanations) {
+    if (!Array.isArray(explanations) || explanations.length === 0) {
+        return "No alert explanation available.";
+    }
+
+    return explanations.map(item => {
+        const alert = item.alert || "Alert";
+        const explanation = item.explanation || "No explanation provided.";
+        const check = item.suggested_check || "Review the related record.";
+
+        return alert + "\nWhy: " + explanation + "\nSuggested check: " + check;
+    }).join("\n\n");
+}
+
+function addExplanationCell(row, explanations) {
+    const cell = document.createElement("td");
+    cell.className = "explanation-cell";
+
+    if (!Array.isArray(explanations) || explanations.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "explanation-empty";
+        empty.textContent = "No alert explanation.";
+        cell.appendChild(empty);
+        row.appendChild(cell);
+        return cell;
+    }
+
+    explanations.forEach(item => {
+        const block = document.createElement("div");
+        block.className = "explanation-item";
+
+        const alert = document.createElement("div");
+                alert.className = "explanation-alert";
+        alert.textContent = item.alert || "Alert";
+        block.appendChild(alert);
+
+        const whyLabel = document.createElement("span");
+        whyLabel.className = "explanation-label";
+        whyLabel.textContent = "Why: ";
+        block.appendChild(whyLabel);
+
+        const why = document.createElement("div");
+        why.className = "explanation-text";
+        why.textContent = item.explanation || "No explanation provided.";
+        block.appendChild(why);
+
+        const checkLabel = document.createElement("span");
+        checkLabel.className = "explanation-label";
+        checkLabel.textContent = "Suggested check: ";
+        block.appendChild(checkLabel);
+
+        const check = document.createElement("div");
+        check.className = "explanation-text";
+        check.textContent = item.suggested_check || "Review the related record.";
+        block.appendChild(check);
+
+        cell.appendChild(block);
+    });
+
+    row.appendChild(cell);
+    return cell;
+}
+
+function updateSummary(summary = {}) {
+    document.getElementById("totalStudents").textContent = summary.total_records ?? 0;
+    document.getElementById("validStudents").textContent = summary.valid_records ?? 0;
+    document.getElementById("flaggedStudents").textContent = summary.flagged_records ?? 0;
+    document.getElementById("programsReview").textContent = summary.programs_requiring_review ?? 0;
+    document.getElementById("highRisk").textContent = summary.high_risk_records ?? 0;
+    document.getElementById("mediumRisk").textContent = summary.medium_risk_records ?? 0;
+    document.getElementById("lowRisk").textContent = summary.low_risk_records ?? 0;
+
+    document.getElementById("nearCapacityPrograms").textContent = summary.near_capacity_programs ?? 0;
+    document.getElementById("atCapacityPrograms").textContent = summary.at_capacity_programs ?? 0;
+    document.getElementById("overCapacityPrograms").textContent = summary.over_capacity_programs ?? 0;
+    renderDashboardCharts(summary);
+}
+function renderDashboardCharts(summary = {}) {
+    const valid = Number(summary.valid_records ?? 0);
+    const flagged = Number(summary.flagged_records ?? 0);
+
+    const high = Number(summary.high_risk_records ?? 0);
+    const medium = Number(summary.medium_risk_records ?? 0);
+    const low = Number(summary.low_risk_records ?? 0);
+
+    function createBar(label, value, maximum, barClass) {
+        const percentage = maximum > 0
+            ? Math.min((value / maximum) * 100, 100)
+            : 0;
+
+        return `
+            <div class="chart-row">
+                <div class="chart-label">
+                    <span>${label}</span>
+                    <strong>${value}</strong>
+                </div>
+                <div class="chart-track">
+                    <div class="chart-bar ${barClass}"
+                         style="width: ${percentage}%"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    document.getElementById("validationChart").innerHTML =
+        createBar("Valid Students", valid, valid + flagged, "valid-bar") +
+        createBar("Flagged Students", flagged, valid + flagged, "flagged-bar");
+
+    const highestRisk = Math.max(high, medium, low);
+
+    document.getElementById("riskChart").innerHTML =
+        createBar("High Risk", high, highestRisk, "high-bar") +
+        createBar("Medium Risk", medium, highestRisk, "medium-bar") +
+        createBar("Low Risk", low, highestRisk, "low-bar");
+}
+
+function updateMLSummary(report = {}) {
+    const model = report.ml_model || {};
+    const summary = report.summary || {};
+    const statusElement = document.getElementById("mlStatus");
+    const messageElement = document.getElementById("mlMessage");
+
+    document.getElementById("mlProgramsAnalyzed").textContent = model.programs_analyzed ?? 0;
+    document.getElementById("mlAnomalousPrograms").textContent =
+        summary.ml_anomalous_programs ?? model.anomalous_programs ?? 0;
+    document.getElementById("mlAnomalousStudents").textContent =
+        summary.ml_anomalous_students ?? 0;
+
+    statusElement.className = "ml-status";
+
+    if (model.status === "completed") {
+        statusElement.textContent = "Model Completed";
+        statusElement.classList.add("ml-completed");
+    } else if (model.status === "insufficient_data") {
+        statusElement.textContent = "Insufficient Data";
+        statusElement.classList.add("ml-insufficient");
+    } else if (model.status === "error") {
+        statusElement.textContent = "Model Error";
+        statusElement.classList.add("ml-error");
+    } else {
+        statusElement.textContent = model.status || "Status unavailable";
+        statusElement.classList.add("status-neutral");
+    }
+
+    messageElement.textContent = model.message || "ML model status was not included in the response.";
+}
+
+function updateReviewSummary(records = []) {
+    let verified = 0, pending = 0, correction = 0;
+
+    records.forEach(student => {
+        const status = student.review_status || "Pending Review";
+        if (status === "Verified") verified++;
+        else if (status === "Needs Correction") correction++;
+        else pending++;
+    });
+
+    document.getElementById("verifiedReviews").textContent = verified;
+    document.getElementById("pendingReviews").textContent = pending;
+    document.getElementById("correctionReviews").textContent = correction;
+}
+
+function renderFilteredStudents() {
+    if (!latestReport || !Array.isArray(latestReport.student_records)) {
+        document.getElementById("studentFilterCount").textContent = "Showing 0 of 0 student records";
+        renderStudents([]);
+        return;
+    }
+
+    const records = latestReport.student_records;
+    const searchText = document.getElementById("studentSearch").value.trim().toLowerCase();
+    const selectedStatus = document.getElementById("reviewStatusFilter").value;
+
+    const filtered = records.filter(student => {
+        const searchableText = [
+            student.student_name,
+            student.institution_id,
+            student.program
+        ].join(" ").toLowerCase();
+
+        const matchesSearch = searchableText.includes(searchText);
+        const reviewStatus = student.review_status || "Pending Review";
+        const matchesStatus = selectedStatus === "All" || reviewStatus === selectedStatus;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    document.getElementById("studentFilterCount").textContent =
+        `Showing ${filtered.length} of ${records.length} student records`;
+
+    renderStudents(filtered);
+}
+
+function closeAIExplanation() {
+    document.getElementById("aiExplanationPanel").style.display = "none";
+}
+
+
+function maskRecordKey(recordKey) {
+    if (!recordKey) return "";
+    const value = String(recordKey);
+    if (value.length <= 12) return "********";
+    return value.slice(0, 8) + "…" + value.slice(-4);
+}
+
+function formatAuditTimestamp(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleString();
+}
+
+async function loadAuditHistory() {
+    const table = document.getElementById("auditHistoryTable");
+    const message = document.getElementById("auditHistoryMessage");
+    const limit = document.getElementById("auditHistoryLimit").value || "100";
+    table.replaceChildren();
+
+    const loadingRow = table.insertRow();
+    const loadingCell = loadingRow.insertCell();
+    loadingCell.colSpan = 4;
+    loadingCell.className = "empty-row";
+    loadingCell.textContent = "Loading audit history...";
+    message.textContent = "Fetching saved review-status changes...";
+    message.style.color = "#2563eb";
+
+    try {
+        const baseURL = API_URL.replace("/validate-students", "");
+        const response = await fetch(baseURL + "/audit-history?limit=" + encodeURIComponent(limit));
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            const detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || "Audit history request failed.");
+            throw new Error(detail);
+        }
+
+        const history = Array.isArray(data.history) ? data.history : [];
+        table.replaceChildren();
+
+        if (history.length === 0) {
+            const row = table.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 4;
+            cell.className = "empty-row";
+            cell.textContent = "No review-status changes have been recorded yet.";
+        } else {
+            history.forEach(item => {
+                const row = table.insertRow();
+
+                const keyCell = addCell(row, maskRecordKey(item.record_key));
+                keyCell.className = "audit-record-key";
+
+                addStatusCell(row, item.previous_status || "—", "status-neutral");
+                const newStatus = item.new_status || "Unknown";
+                let statusClass = "status-neutral";
+                if (newStatus === "Verified") statusClass = "status-valid";
+                else if (newStatus === "Needs Correction") statusClass = "status-flagged";
+                else if (newStatus === "Pending Review") statusClass = "status-neutral";
+                addStatusCell(row, newStatus, statusClass);
+
+                addCell(row, formatAuditTimestamp(item.changed_at));
+            });
+        }
+
+        message.textContent = "Showing " + history.length + " of " + (data.total_records ?? history.length) + " audit history record(s).";
+        message.style.color = "#15803d";
+    } catch (error) {
+        table.replaceChildren();
+        const row = table.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 4;
+        cell.className = "empty-row";
+        cell.textContent = "Could not load audit history: " + error.message;
+
+        message.textContent = "Check that the backend is running and GET /audit-history is available.";
+        message.style.color = "#dc2626";
+    }
+}
+
+function showAIExplanationLoading(title) {
+    const panel = document.getElementById("aiExplanationPanel");
+    document.getElementById("aiExplanationHeading").textContent = title;
+    const content = document.getElementById("aiExplanationContent");
+    content.replaceChildren();
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = "Generating explanation from the validation results...";
+    content.appendChild(paragraph);
+
+    panel.style.display = "block";
+    panel.scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function addAIText(parent, text, className = "") {
+    const element = document.createElement("p");
+    if (className) element.className = className;
+    element.textContent = text == null ? "" : String(text);
+    parent.appendChild(element);
+    return element;
+}
+
+function addAIList(parent, heading, items) {
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    addAIText(parent, heading, "ai-explanation-title");
+
+    const list = document.createElement("ul");
+
+    items.forEach(item => {
+        const li = document.createElement("li");
+                if (typeof item === "string") {
+            li.textContent = item;
+        } else if (item && typeof item === "object") {
+            li.textContent = item.action || item.recommendation || item.text || JSON.stringify(item);
+        } else {
+            li.textContent = String(item);
+        }
+
+        list.appendChild(li);
+    });
+
+    parent.appendChild(list);
+}
+
+function renderAIExplanation(data) {
+    const content = document.getElementById("aiExplanationContent");
+    content.replaceChildren();
+
+    if (!data || typeof data !== "object") {
+        addAIText(content, "The API returned an unexpected response.", "ai-explanation-error");
+        return;
+    }
+
+    const explanation = data.explanation ?? data.explanations ?? data.message ?? data.summary;
+
+    if (Array.isArray(explanation)) {
+        addAIList(content, "Explanation", explanation);
+    } else if (explanation && typeof explanation === "object") {
+        Object.entries(explanation).forEach(([key, value]) => {
+            addAIText(content, key.replaceAll("_", " ") + ": " + (typeof value === "string" ? value : JSON.stringify(value)));
+        });
+    } else if (explanation) {
+        addAIText(content, String(explanation));
+    }
+
+    addAIList(content, "Recommended Actions", data.recommended_actions ?? data.recommendations ?? data.actions);
+
+    const notice = data.important_notice ?? data.notice;
+
+    if (notice) {
+        const noticeBox = document.createElement("div");
+        noticeBox.className = "ai-explanation-notice";
+        noticeBox.textContent = String(notice);
+        content.appendChild(noticeBox);
+    }
+
+    if (!content.childElementCount) {
+        addAIText(content, "The explanation endpoint responded, but no explanation fields were found. API response: " + JSON.stringify(data));
+    }
+}
+
+async function requestAIExplanation(recordType, record) {
+    const title = recordType === "student" ? "AI Explanation — Student Record" : "AI Explanation — Program Report";
+    showAIExplanationLoading(title);
+
+    const endpoint = API_URL.replace("/validate-students", "") + "/ai-explanation";
+    const isStudent = recordType === "student";
+    const alerts = isStudent ? (record.student_alerts || []) : (record.alerts || []);
+
+    const payload = {
+        record_type: recordType,
+        alerts: Array.isArray(alerts) ? alerts : [],
+        risk_score: isStudent ? (record.risk_score ?? 0) : 0,
+        risk_level: isStudent ? (record.risk_level ?? "Low") : "Low",
+        ml_anomaly: record.ml_anomaly === true,
+        ml_anomaly_reason: record.ml_anomaly_reason ?? record.ml_anomaly_explanation ?? "",
+        capacity_status: record.capacity_status ?? "Unknown",
+        capacity_utilization_percent: record.capacity_utilization_percent ?? null,
+        capacity_warning: record.capacity_warning ?? ""
+    };
+
+    try {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || "Explanation request failed."));
+        }
+
+        renderAIExplanation(data);
+    } catch (error) {
+        const content = document.getElementById("aiExplanationContent");
+        content.replaceChildren();
+
+        addAIText(content, "Could not get an explanation: " + error.message, "ai-explanation-error");
+        addAIText(content, "Check that the backend is running and that /ai-explanation is available in the API.");
+    }
+}
+
+function renderStudents(records = []) {
+    const table = document.getElementById("studentTable");
+    table.replaceChildren();
+
+    if (!records.length) {
+        const row = table.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 13;
+        cell.className = "empty-row";
+        cell.textContent = "No student records match your filters.";
+        return;
+    }
+
+    records.forEach(student => {
+        const row = table.insertRow();
+
+        addCell(row, student.student_name);
+        addCell(row, student.institution_id);
+        addCell(row, student.program);
+        addCell(row, maskApaarId(student.apaar_id));
+
+        addStatusCell(row, student.student_status, getStudentStatusClass(student.student_status));
+
+        const scoreCell = addCell(row, student.risk_score ?? 0);
+        scoreCell.className = "risk-score";
+
+        addStatusCell(row, student.risk_level ?? "Low", getRiskClass(student.risk_level));
+
+        const alerts = Array.isArray(student.student_alerts)
+            ? student.student_alerts.join(", ")
+            : "";
+        addCell(row, alerts || "No alerts");
+
+        addExplanationCell(row, student.student_alert_explanations);
+        addAnomalyCell(row, student.ml_anomaly === true);
+
+        const mlScore = student.ml_anomaly_score;
+        addCell(row, mlScore === null || mlScore === undefined
+            ? "—"
+            : Number(mlScore).toFixed(4));
+
+        const reviewCell = document.createElement("td");
+        const select = document.createElement("select");
+        const statuses = ["Pending Review", "Verified", "Needs Correction"];
+
+        statuses.forEach(status => {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = status;
+            select.appendChild(option);
+        });
+
+        select.value = student.review_status || "Pending Review";
+        select.style.padding = "7px";
+        select.style.border = "1px solid #cbd5e1";
+        select.style.borderRadius = "6px";
+
+        select.addEventListener("change", async () => {
+            const previousStatus = student.review_status || "Pending Review";
+            const newStatus = select.value;
+
+            if (!student.record_key) {
+                select.value = previousStatus;
+                setMessage("This record has no review key. Please validate the CSV again.", "#dc2626");
+                return;
+            }
+
+            select.disabled = true;
+            setMessage("Saving review status...", "#2563eb");
+
+            try {
+                const reviewURL = API_URL.replace("/validate-students", "") +
+                    "/review/" + encodeURIComponent(student.record_key);
+
+                const response = await fetch(reviewURL, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({status: newStatus})
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(typeof data.detail === "string"
+                        ? data.detail
+                        : "Could not save review status.");
+                }
+
+                student.review_status = newStatus;
+                updateReviewSummary(latestReport.student_records);
+                renderFilteredStudents();
+                setMessage("Review status saved: " + newStatus, "#15803d");
+                loadAuditHistory();
+
+            } catch (error) {
+                select.value = previousStatus;
+                setMessage("Review status was not saved: " + error.message, "#dc2626");
+            } finally {
+                select.disabled = false;
+            }
+        });
+
+        reviewCell.appendChild(select);
+        row.appendChild(reviewCell);
+
+        const aiCell = document.createElement("td");
+        const aiButton = document.createElement("button");
+        aiButton.type = "button";
+        aiButton.className = "ai-explain-button";
+        aiButton.textContent = "Explain with AI";
+        aiButton.addEventListener("click", () => requestAIExplanation("student", student));
+        aiCell.appendChild(aiButton);
+        row.appendChild(aiCell);
+    });
+}
+
+function renderPrograms(reports = []) {
+    const table = document.getElementById("programTable");
+    table.replaceChildren();
+
+    if (!reports.length) {
+        const row = table.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 18;
+        cell.className = "empty-row";
+        cell.textContent = "No program reports found.";
+        return;
+    }
+
+    reports.forEach(program => {
+        const row = table.insertRow();
+
+        addCell(row, program.institution_id);
+        addCell(row, program.program);
+        addCell(row, program.approved_intake);
+        addCell(row, program.permitted_supernumerary);
+        addCell(row, program.total_permitted_seats);
+        addCell(row, program.actual_enrolment);
+        addCell(row, program.excess_admissions);
+
+        const complianceClass = program.compliance_status === "Compliant"
+            ? "compliant"
+            : "review";
+        addStatusCell(row, program.compliance_status, complianceClass);
+
+        addCell(row, program.remaining_seats ?? "—");
+                const utilization = program.capacity_utilization_percent;
+        addCell(row, utilization === null || utilization === undefined
+            ? "—"
+            : Number(utilization).toFixed(2) + "%");
+
+        addStatusCell(row, program.capacity_status || "Unknown",
+            getCapacityClass(program.capacity_status));
+
+        const warningCell = addCell(row,
+            program.capacity_warning || "Capacity information unavailable");
+        warningCell.className = "capacity-warning-text";
+
+        const alerts = Array.isArray(program.alerts)
+            ? program.alerts.join(", ")
+            : "";
+        addCell(row, alerts || "No alerts");
+
+        addExplanationCell(row, program.program_alert_explanations);
+        addAnomalyCell(row, program.ml_anomaly === true);
+
+        const score = program.ml_anomaly_score;
+        const scoreText = score === null || score === undefined
+            ? "—"
+            : Number(score).toFixed(4);
+        const scoreCell = addCell(row, scoreText);
+        scoreCell.className = "ml-score";
+
+        addCell(row, program.ml_anomaly_reason || "No ML explanation available");
+
+        const aiCell = document.createElement("td");
+        const aiButton = document.createElement("button");
+        aiButton.type = "button";
+        aiButton.className = "ai-explain-button";
+        aiButton.textContent = "Explain with AI";
+        aiButton.addEventListener("click", () => requestAIExplanation("program", program));
+        aiCell.appendChild(aiButton);
+        row.appendChild(aiCell);
+    });
+}
+function escapeCSV(value) {
+    if (value === null || value === undefined) return '""';
+
+    let text = String(value);
+
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+
+    return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function downloadCSV(filename, headers, rows) {
+    const csvRows = [headers.map(escapeCSV).join(",")];
+    rows.forEach(row => csvRows.push(row.map(escapeCSV).join(",")));
+
+    const csvContent = "\uFEFF" + csvRows.join("\r\n");
+    const blob = new Blob([csvContent], {type: "text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function downloadStudentReport() {
+    if (!latestReport || !latestReport.student_records) {
+        setMessage("Please validate a CSV file first.", "#dc2626");
+        return;
+    }
+
+    const headers = [
+        "Student Name", "APAAR ID", "Institution ID", "Program",
+        "Student Status", "Risk Score", "Risk Level", "Alerts",
+        "Alert Explanations and Suggested Checks",
+        "ML Anomaly", "ML Anomaly Score", "ML Anomaly Reason", "Review Status"
+    ];
+
+    const rows = latestReport.student_records.map(student => [
+        student.student_name,
+        maskApaarId(student.apaar_id),
+        student.institution_id,
+        student.program,
+        student.student_status,
+        student.risk_score,
+        student.risk_level,
+        Array.isArray(student.student_alerts) ? student.student_alerts.join("; ") : "",
+        getExplanationText(student.student_alert_explanations),
+        student.ml_anomaly,
+        student.ml_anomaly_score,
+        student.ml_anomaly_reason,
+        student.review_status ?? "Pending Review"
+    ]);
+
+    downloadCSV("SeatGuardAI_Student_Compliance_Report.csv", headers, rows);
+    setMessage("Student report downloaded.", "#15803d");
+}
+
+function downloadProgramReport() {
+    if (!latestReport || !latestReport.program_reports) {
+        setMessage("Please validate a CSV file first.", "#dc2626");
+        return;
+    }
+
+    const headers = [
+        "Institution ID", "Program", "Approved Intake",
+        "Permitted Supernumerary", "Total Permitted Seats",
+        "Actual Enrolment", "Excess Admissions", "Compliance Status",
+        "Remaining Seats", "Capacity Utilization Percent",
+        "Capacity Status", "Capacity Warning", "Alerts",
+        "Alert Explanations and Suggested Checks",
+        "ML Anomaly", "ML Anomaly Score", "ML Anomaly Reason"
+    ];
+
+    const rows = latestReport.program_reports.map(program => [
+        program.institution_id,
+        program.program,
+        program.approved_intake,
+        program.permitted_supernumerary,
+        program.total_permitted_seats,
+        program.actual_enrolment,
+        program.excess_admissions,
+        program.compliance_status,
+        program.remaining_seats,
+        program.capacity_utilization_percent,
+        program.capacity_status,
+        program.capacity_warning,
+        Array.isArray(program.alerts) ? program.alerts.join("; ") : "",
+        getExplanationText(program.program_alert_explanations),
+        program.ml_anomaly,
+        program.ml_anomaly_score,
+        program.ml_anomaly_reason
+    ]);
+
+    downloadCSV("SeatGuardAI_Program_Compliance_Report.csv", headers, rows);
+    setMessage("Program report downloaded.", "#15803d");
+}
+
+function downloadCorrectionReport() {
+    if (!latestReport || !Array.isArray(latestReport.student_records)) {
+        setMessage("Please validate a CSV file first.", "#dc2626");
+        return;
+    }
+
+    const flaggedRecords = latestReport.student_records.filter(student => {
+        const alerts = Array.isArray(student.student_alerts)
+            ? student.student_alerts
+            : [];
+        return student.student_status !== "Valid" || alerts.length > 0;
+    });
+
+    if (flaggedRecords.length === 0) {
+        setMessage("No flagged records found in this validation.", "#15803d");
+        return;
+    }
+
+    const headers = [
+        "Student Name", "Masked APAAR ID", "Institution ID", "Program",
+        "Student Status", "Validation Issue Reasons",
+        "Why Flagged and Suggested Checks",
+        "Risk Score", "Risk Level", "ML Anomaly",
+        "ML Anomaly Score", "ML Anomaly Explanation", "Review Status"
+    ];
+
+    const rows = flaggedRecords.map(student => {
+        const alerts = Array.isArray(student.student_alerts)
+            ? student.student_alerts
+            : [];
+
+        const issueReasons = alerts.length > 0
+            ? alerts.join("; ")
+            : student.student_status || "Flagged record - review required";
+
+        return [
+            student.student_name,
+            maskApaarId(student.apaar_id),
+            student.institution_id,
+            student.program,
+            student.student_status,
+            issueReasons,
+            getExplanationText(student.student_alert_explanations),
+            student.risk_score,
+            student.risk_level,
+            student.ml_anomaly === true ? "Yes" : "No",
+            student.ml_anomaly_score,
+            student.ml_anomaly_reason,
+            student.review_status || "Pending Review"
+        ];
+    });
+
+    downloadCSV(
+        "SeatGuardAI_Correction_Report_Flagged_Only.csv",
+        headers,
+        rows
+    );
+
+    setMessage(
+        "Correction report downloaded: " + flaggedRecords.length +
+        " flagged record(s) included.",
+        "#15803d"
+    );
+}
+function generateProfessionalReport() {
+    if (!latestReport || !Array.isArray(latestReport.student_records)) {
+        setMessage("Please validate a CSV file first.", "#dc2626");
+        return;
+    }
+
+    const report = latestReport;
+    const summary = report.summary || {};
+    const students = report.student_records || [];
+    const programs = report.program_reports || [];
+
+    const flaggedStudents = students.filter(student =>
+        student.student_status !== "Valid" ||
+        (Array.isArray(student.student_alerts) &&
+         student.student_alerts.length > 0)
+    );
+
+    function safe(value) {
+        return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function tableRows(records, columns) {
+        if (!records.length) {
+            return `<tr><td colspan="${columns.length}">No records available.</td></tr>`;
+        }
+
+        return records.map(record => `
+            <tr>
+                ${columns.map(column =>
+                    `<td>${safe(column(record))}</td>`
+                ).join("")}
+            </tr>
+        `).join("");
+    }
+
+    const studentColumns = [
+        student => student.student_name,
+        student => maskApaarId(student.apaar_id),
+        student => student.institution_id,
+        student => student.program,
+        student => student.student_status,
+        student => student.risk_score ?? 0,
+        student => student.risk_level,
+        student => Array.isArray(student.student_alerts)
+            ? student.student_alerts.join(", ")
+            : "No alerts",
+        student => student.review_status || "Pending Review"
+    ];
+
+    const programColumns = [
+        program => program.institution_id,
+        program => program.program,
+        program => program.total_permitted_seats,
+        program => program.actual_enrolment,
+        program => program.excess_admissions,
+        program => program.compliance_status,
+        program => program.remaining_seats,
+        program => program.capacity_status,
+        program => program.capacity_warning
+    ];
+
+    const reportDate = new Date().toLocaleString();
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+        setMessage(
+            "Please allow pop-ups for this dashboard, then try again.",
+            "#dc2626"
+        );
+        return;
+    }
+
+    const reportHTML = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeatGuard AI Compliance Report</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    color: #1f2937;
+    margin: 30px;
+    line-height: 1.5;
+}
+
+header {
+    border-bottom: 3px solid #173b70;
+    padding-bottom: 18px;
+    margin-bottom: 25px;
+}
+
+h1 {
+    color: #173b70;
+    margin-bottom: 5px;
+}
+
+h2 {
+    color: #173b70;
+    margin-top: 30px;
+    margin-bottom: 12px;
+    font-size: 20px;
+}
+
+.subtitle {
+    color: #64748b;
+}
+
+.report-date {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.summary-card {
+    border: 1px solid #dbe3ef;
+    border-radius: 8px;
+    padding: 15px;
+}
+
+.summary-card h3 {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+
+.summary-card p {
+    font-size: 24px;
+    font-weight: bold;
+    color: #173b70;
+    margin: 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+th, td {
+    border: 1px solid #dbe3ef;
+    padding: 8px;
+    text-align: left;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+th {
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+.notice {
+    background: #f8fafc;
+    border-left: 4px solid #2563eb;
+    padding: 12px;
+    margin-top: 20px;
+    font-size: 12px;
+}
+
+footer {
+    margin-top: 30px;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 12px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.print-button {
+    background: #2563eb;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 18px;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+
+@media print {
+    body {
+        margin: 12mm;
+    }
+
+    .print-button {
+        display: none;
+    }
+
+    h2 {
+        page-break-after: avoid;
+    }
+
+    table {
+        page-break-inside: auto;
+    }
+
+    tr {
+        page-break-inside: avoid;
+    }
+}
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.chart-card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.chart-card h3 {
+    margin-bottom: 18px;
+}
+
+.chart-row {
+    margin-bottom: 16px;
+}
+
+.chart-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+.chart-track {
+    height: 18px;
+    background: #e5e7eb;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.chart-bar {
+    height: 100%;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+.valid-bar {
+    background: #22c55e;
+}
+
+.flagged-bar {
+    background: #f97316;
+}
+
+.high-bar {
+    background: #ef4444;
+}
+
+.medium-bar {
+    background: #f59e0b;
+}
+
+.low-bar {
+    background: #22c55e;
+}
+</style>
+</head>
+
+<body>
+
+<button class="print-button" onclick="window.print()">
+    Print / Save as PDF
+</button>
+
+<header>
+    <h1>SeatGuard AI</h1>
+    <p class="subtitle">
+        Student Admission Compliance and Risk Analysis Report
+    </p>
+    <p class="report-date">
+        Generated: ${safe(reportDate)}
+    </p>
+</header>
+
+<h2>1. Validation Summary</h2>
+
+<div class="summary">
+    <div class="summary-card">
+        <h3>Total Students</h3>
+        <p>${safe(summary.total_records ?? students.length)}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Valid Students</h3>
+        <p>${safe(summary.valid_records ?? 0)}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Flagged Students</h3>
+        <p>${safe(summary.flagged_records ?? flaggedStudents.length)}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>High Risk</h3>
+        <p>${safe(summary.high_risk_records ?? 0)}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Medium Risk</h3>
+        <p>${safe(summary.medium_risk_records ?? 0)}</p>
+    </div>
+
+    <div class="summary-card">
+        <h3>Low Risk</h3>
+        <p>${safe(summary.low_risk_records ?? 0)}</p>
+    </div>
+</div>
+
+<h2>2. Flagged Student Records</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Student</th>
+            <th>Masked APAAR ID</th>
+            <th>Institution</th>
+            <th>Program</th>
+            <th>Status</th>
+            <th>Risk Score</th>
+            <th>Risk Level</th>
+            <th>Alerts</th>
+            <th>Review Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        ${tableRows(flaggedStudents, studentColumns)}
+    </tbody>
+</table>
+
+<h2>3. Program Seat Compliance</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Institution</th>
+            <th>Program</th>
+            <th>Permitted Seats</th>
+            <th>Enrolment</th>
+            <th>Excess</th>
+            <th>Compliance</th>
+            <th>Remaining</th>
+            <th>Capacity</th>
+            <th>Capacity Warning</th>
+        </tr>
+    </thead>
+    <tbody>
+        ${tableRows(programs, programColumns)}
+    </tbody>
+</table>
+
+<h2>4. Capacity Summary</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Near Capacity Programs</th>
+            <th>At Capacity Programs</th>
+            <th>Over Capacity Programs</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>${safe(summary.near_capacity_programs ?? 0)}</td>
+            <td>${safe(summary.at_capacity_programs ?? 0)}</td>
+            <td>${safe(summary.over_capacity_programs ?? 0)}</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>5. Machine Learning Anomaly Summary</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Model Status</th>
+            <th>Programs Analyzed</th>
+            <th>Anomalous Programs</th>
+            <th>Students in Anomalous Programs</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>${safe(report.ml_model?.status || "Unavailable")}</td>
+            <td>${safe(report.ml_model?.programs_analyzed ?? 0)}</td>
+            <td>${safe(summary.ml_anomalous_programs ?? 0)}</td>
+            <td>${safe(summary.ml_anomalous_students ?? 0)}</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="notice">
+    <strong>Important Prototype Notice:</strong><br>
+    This report is generated from uploaded data by the SeatGuard AI prototype.
+    APAAR IDs are checked for format only and are not verified through an
+    official database. Capacity results depend on the supplied seat values.
+    Machine learning anomalies indicate unusual patterns for review and are
+    not proof of fraud or wrongdoing.
+</div>
+
+<footer>
+    SeatGuard AI — Student Admission Compliance and Risk Analysis System
+</footer>
+
+</body>
+</html>`;
+
+    printWindow.document.open();
+    printWindow.document.write(reportHTML);
+    printWindow.document.close();
+
+    setMessage(
+        "Professional Compliance Report generated. Use Print / Save as PDF.",
+        "#15803d"
+    );
+}
+/* FIX AND RECHECK FUNCTIONS */
+
+function addRecheckIssueRow(table, issue, status) {
+    const row = table.insertRow();
+
+    const studentName = issue.student_name ||
+        issue.student ||
+        ("Row " + (issue.row_number ?? issue.row ?? "Unknown"));
+
+    const issueText = issue.issue ||
+        issue.alert ||
+        issue.reason ||
+        "Validation issue";
+
+    addCell(row, studentName);
+    addCell(row, issueText);
+
+    addCell(row, status === "resolved"
+        ? "Issue was present"
+        : status === "new"
+            ? "No issue"
+            : "Issue remains");
+
+    const resultCell = addCell(row, status === "resolved"
+        ? "Resolved"
+        : status === "new"
+            ? "New issue"
+            : "Remaining");
+
+    if (status === "resolved") {
+        resultCell.className = "recheck-resolved";
+    } else if (status === "new") {
+        resultCell.className = "recheck-new";
+    } else {
+        resultCell.className = "recheck-remaining";
+    }
+}
+
+async function runFixAndRecheck() {
+    const originalInput = document.getElementById("originalRecheckFile");
+    const correctedInput = document.getElementById("correctedRecheckFile");
+    const button = document.getElementById("recheckButton");
+    const resultSection = document.getElementById("recheckResult");
+    const resultTable = document.getElementById("recheckTable");
+    const message = document.getElementById("recheckMessage");
+
+    if (!originalInput.files.length || !correctedInput.files.length) {
+        message.textContent = "Please select both the original and corrected CSV files.";
+        message.style.color = "#dc2626";
+        return;
+    }
+
+    const originalFile = originalInput.files[0];
+    const correctedFile = correctedInput.files[0];
+
+    if (!originalFile.name.toLowerCase().endsWith(".csv") ||
+        !correctedFile.name.toLowerCase().endsWith(".csv")) {
+        message.textContent = "Please select CSV files only.";
+        message.style.color = "#dc2626";
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("original_file", originalFile);
+    formData.append("corrected_file", correctedFile);
+
+    button.disabled = true;
+    button.textContent = "Comparing...";
+    resultSection.style.display = "none";
+    message.textContent = "Comparing original and corrected records...";
+    message.style.color = "#2563eb";
+
+    try {
+        const recheckURL = API_URL.replace("/validate-students", "") +
+            "/fix-and-recheck";
+
+        const response = await fetch(recheckURL, {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            const errorMessage = typeof data.detail === "string"
+                ? data.detail
+                : JSON.stringify(data.detail);
+            throw new Error(errorMessage || "Fix and Recheck failed.");
+        }
+
+        const resolved = Array.isArray(data.resolved_issues)
+            ? data.resolved_issues
+            : [];
+        const remaining = Array.isArray(data.remaining_issues)
+            ? data.remaining_issues
+            : [];
+        const newIssues = Array.isArray(data.new_issues)
+            ? data.new_issues
+            : [];
+
+        document.getElementById("resolvedCount").textContent =
+            data.resolved_count ?? resolved.length;
+        document.getElementById("remainingCount").textContent =
+            data.remaining_count ?? remaining.length;
+        document.getElementById("newIssueCount").textContent =
+            data.new_issue_count ?? newIssues.length;
+
+        resultTable.replaceChildren();
+
+        if (resolved.length === 0 && remaining.length === 0 && newIssues.length === 0) {
+            const row = resultTable.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 4;
+            cell.className = "empty-row";
+            cell.textContent = "No issues were found in the comparison.";
+        } else {
+            resolved.forEach(issue => addRecheckIssueRow(resultTable, issue, "resolved"));
+            remaining.forEach(issue => addRecheckIssueRow(resultTable, issue, "remaining"));
+            newIssues.forEach(issue => addRecheckIssueRow(resultTable, issue, "new"));
+        }
+
+        const statusElement = document.getElementById("recheckStatus");
+
+        if (data.all_issues_resolved === true) {
+            statusElement.textContent = "All detected issues have been resolved in the corrected file.";
+            statusElement.style.color = "#15803d";
+        } else {
+            statusElement.textContent = "Recheck completed. Review remaining and new issues above.";
+            statusElement.style.color = "#d97706";
+        }
+
+        resultSection.style.display = "block";
+        message.textContent = "Fix and Recheck completed successfully.";
+        message.style.color = "#15803d";
+
+    } catch (error) {
+        message.textContent = "Fix and Recheck error: " + error.message;
+        message.style.color = "#dc2626";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Run Fix and Recheck";
+    }
+}
+async function uploadCSV() {
+    const fileInput = document.getElementById("csvFile");
+    const uploadButton = document.getElementById("uploadButton");
+    const downloadSection = document.getElementById("downloadSection");
+
+    if (!fileInput.files.length) {
+        setMessage("Please choose a CSV file first.", "#dc2626");
+        return;
+    }
+
+    const file = fileInput.files[0];
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+        setMessage("Please select a CSV file.", "#dc2626");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    uploadButton.disabled = true;
+    uploadButton.textContent = "Validating...";
+    downloadSection.style.display = "none";
+
+    setMessage("Uploading and validating student data...", "#2563eb");
+
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            const errorMessage = typeof data.detail === "string"
+                ? data.detail
+                : JSON.stringify(data.detail);
+            throw new Error(errorMessage || "Validation failed.");
+        }
+
+        latestReport = data;
+
+        updateSummary(data.summary);
+        updateMLSummary(data);
+        updateReviewSummary(data.student_records);
+        renderFilteredStudents();
+        renderPrograms(data.program_reports);
+        loadAuditHistory();
+
+        downloadSection.style.display = "block";
+        setMessage("Validation completed successfully!", "#15803d");
+
+    } catch (error) {
+        latestReport = null;
+        setMessage("Error: " + error.message, "#dc2626");
+    } finally {
+        uploadButton.disabled = false;
+        uploadButton.textContent = "Validate Student Data";
+    }
+}
+
+document.getElementById("studentSearch").addEventListener(
+    "input", renderFilteredStudents
+);
+
+document.getElementById("reviewStatusFilter").addEventListener(
+    "change", renderFilteredStudents
+);
+
+document.getElementById("studentFilterCount").textContent =
+    "Showing 0 of 0 student records";
+
+document.getElementById("auditHistoryLimit").addEventListener("change", loadAuditHistory);
+loadAuditHistory();
+</script>
+</body>
+</html>

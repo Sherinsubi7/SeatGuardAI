@@ -1,0 +1,5 @@
+student_name,apaar_id,institution_id,program,approved_intake,permitted_supernumerary
+Demo Student A,000000000101,INST001,CSE,60,6
+Demo Student B,000000000102,INST001,CSE,60,6
+Demo Student C,000000000101,INST002,AI ML,30,3
+Demo Student D,000000000104,INST001,ECE,40,4
