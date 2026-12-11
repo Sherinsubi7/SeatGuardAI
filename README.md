@@ -83,10 +83,21 @@ The CSV file must contain these columns:
 A synthetic sample file is available in `sample_data/sample_students.csv`.
 
 ## Screenshots
+## Screenshots
 
-The following screenshots demonstrate the SeatGuard AI dashboard, validation results, seat capacity warnings, ML anomaly detection, and compliance report.
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
 
-All screenshots use synthetic demo data.
+### Validation results
+![Validation results 1](screenshots/validation-results1.png)
+![Validation results 2](screenshots/validation-results2.png)
+
+### Seat capacity and ML anomaly detection
+![Seat capacity and ML 1](screenshots/capacity-and-ml1.png)
+![Seat capacity and ML 2](screenshots/capacity-and-ml2.png)
+
+### Compliance report
+![Compliance report](screenshots/compliance-report.png)
 ## Limitations
 
 - This is a prototype and is not an official AICTE application.
