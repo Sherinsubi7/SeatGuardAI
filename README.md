@@ -83,8 +83,6 @@ The CSV file must contain these columns:
 A synthetic sample file is available in `sample_data/sample_students.csv`.
 
 ## Screenshots
-## Screenshots
-
 ### Dashboard
 ![Dashboard](screenshots/dashboard.png)
 
